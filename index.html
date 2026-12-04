@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de actividades · Excavadoras y camiones</title>
+<style>
+:root{--bg:#f4f6f8;--sf:#fff;--tx:#17202a;--mu:#5d6b78;--bd:#d9e0e6;--ac:#1f4e79;--rd:#c0392b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171c;--sf:#1b232b;--tx:#e8edf1;--mu:#9aa8b4;--bd:#2e3943;--ac:#6fa8dc;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171c;--sf:#1b232b;--tx:#e8edf1;--mu:#9aa8b4;--bd:#2e3943;--ac:#6fa8dc;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+#v{padding:12px;max-width:1100px;margin:auto}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 8px}h1{font-size:18px;margin:0 0 6px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start}
+label{display:block;font-size:12px;color:var(--mu)}
+select,input{width:100%;box-sizing:border-box;margin-top:2px;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--ac);color:#fff;cursor:pointer}
+button.s{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}button.d{background:var(--rd)}
+.w{width:100%;margin-top:8px}
+.tb{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.cb{position:relative;padding:18px 4px;font-weight:700;font-size:18px}
+.cb i{position:absolute;top:3px;right:7px;font-size:12px;font-style:normal;opacity:.9}
+.chs{display:flex;flex-wrap:wrap;gap:6px}.ch{padding:8px 11px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:18px}
+.ch.on{background:var(--ac);color:#fff;border-color:var(--ac)}.ch.of{opacity:.45}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.k div{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.k b{display:block;font-size:22px}.k span{font-size:12px;color:var(--mu)}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
+th{color:var(--mu);font-weight:600}tfoot td{font-weight:700}
+.br{display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0}.br u{display:block;height:12px;border-radius:4px;background:var(--ac)}.br span{width:40px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;background:none;color:var(--mu);padding:10px 2px;border-radius:8px}nav button.on{color:var(--ac);font-weight:700;background:var(--bg)}
+#t{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:#17202a;color:#fff;padding:10px 12px;border-radius:10px;display:none;z-index:9}
+.m{color:var(--mu);font-size:12px}summary{cursor:pointer;font-weight:600}
+</style></head><body>
+<div id="v"></div><div id="t"></div>
+<nav><button data-tab="act">Actividades</button><button data-tab="cat">Catálogo</button><button data-tab="res">Resumen</button><button data-tab="mas">Datos</button></nav>
+<script src="xlsx.full.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dflt=()=>({cam:'A-01:CAT-740,A-02:CAT-740,A-03:CAT-740,A-04:CAT-740,A-05:CAT-740,A-06:CAT-740,A-07:CAT-745,A-08:CAT-745,A-09:CAT-745,A-10:CAT-745,A-11:CAT-745,A-12:HM400,A-13:HM400,A-14:HM400,A-27:HM400'.split(',').map(x=>x.split(':')),cap:{'CAT-740':13.6,'CAT-745':13.6,HM400:14.4},mat:{MINERAL:2.2,MARGINAL:2.2,ESTERIL:2.45},tajo:['Mojón','Volcán'],turno:['Día','Noche'],exc:['20-75','20-96','20-102','20-107','20-0016','20-0021','20-0022','20-5530'],niv:Array.from({length:30},(_,i)=>662-6*i),dest:['BOTADERO 0+00','Acopio de Mineral #1','Acopio de Mineral #2','Acopio de Mineral #3','Acopio de Mineral #4','Acopio de Mineral #5','Acopio de Mineral #6','Acopio de Mineral #7','Acopio de capa vegetal'],asg:{}});
+let S=null,tab='act',arm=null,fm=null,showCam=false;
+try{S=JSON.parse(localStorage.getItem('ctrlx2'))}catch(e){}
+if(!S||!S.L||!Array.isArray(S.A))S={L:dflt(),A:[],sel:null,enc:[]};
+const save=()=>{try{localStorage.setItem('ctrlx2',JSON.stringify(S))}catch(e){}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const cur=()=>S.A.find(a=>a.id==S.sel);
+const model=c=>((S.L.cam.find(x=>x[0]==c))||[])[1]||'';
+const busy=()=>S.A.filter(a=>a.est=='a').flatMap(a=>a.cams);
+const vol=m=>S.L.cap[m]||0,fac=m=>S.L.mat[m]||0,volR=r=>vol(model(r.cam)),tonR=r=>volR(r)*fac(r.mat);
+const f2=n=>(+n).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2});
+const p2=n=>String(n).padStart(2,'0'),hms=t=>p2(t/3600|0)+':'+p2((t%3600)/60|0)+':'+p2(t%60);
+const dmy=i=>String(i||'').split('-').reverse().join('/');
+const col=m=>m=='CAT-740'?'#1F4E79':m=='CAT-745'?'#2E75B6':'#C55A11';
+const sum=(a,f)=>a.reduce((x,r)=>x+f(r),0);
+const avg=a=>{const c=a.map(r=>r.ciclo).filter(x=>x!=null);return c.length?sum(c,x=>x)/c.length:0};
+const agg=(rs,kf)=>{const m={};rs.forEach(r=>{const k=kf(r),x=m[k]||(m[k]={id:k,n:0,v:0,t:0,cs:[]});x.n++;x.v+=volR(r);x.t+=tonR(r);if(r.ciclo!=null)x.cs.push(r.ciclo)});return Object.values(m).map(x=>(x.c=x.cs.length?sum(x.cs,y=>y)/x.cs.length:0,x)).sort((a,b)=>a.id>b.id?1:-1)};
+let tt;const toast=s=>{const e=$('#t');e.textContent=s;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',2800)};
+const sure=(k,b,txt)=>{if(arm==k){arm=null;return true}arm=k;b.textContent=txt;setTimeout(()=>{if(arm==k){arm=null;render()}},3500);return false};
+const tbl=(h,rs,all)=>`<div class=sc><table><thead><tr><th>${h}</th><th>Ciclo</th><th>Viajes</th><th>m³</th><th>Ton</th></tr></thead><tbody>${rs.map(x=>`<tr><td>${esc(x.id)}</td><td>${f2(x.c)}</td><td>${x.n}</td><td>${f2(x.v)}</td><td>${f2(x.t)}</td></tr>`).join('')}</tbody><tfoot><tr><td>TOTAL</td><td>${f2(avg(all))}</td><td>${all.length}</td><td>${f2(sum(all,volR))}</td><td>${f2(sum(all,tonR))}</td></tr></tfoot></table></div>`;
+const kp=a=>`<div class=k><div><b>${a.length}</b><span>Viajes</span></div><div><b>${f2(sum(a,volR))}</b><span>Volumen (m³)</span></div><div><b>${f2(sum(a,tonR))}</b><span>Toneladas</span></div><div><b>${f2(avg(a))}</b><span>Ciclo prom. (min)</span></div><div><b>${new Set(a.map(r=>r.cam)).size}</b><span>Camiones con viajes</span></div></div>`;
+const chip=(t,a,v,cls)=>`<button class="ch ${cls||''}" data-a=${a} data-v="${esc(v)}">${esc(t)}</button>`;
+const LB={exc:'Excavadora',turno:'Turno',tajo:'Tajo',mat:'Material',niv:'Nivel',dest:'Destino',fecha:'Fecha'};
+
+function formNew(){const L=S.L,av=L.cam.filter(c=>!busy().includes(c[0]));
+ const sl=(k,arr)=>`<label>${LB[k]}<select data-f="${k}">${arr.map(x=>`<option ${String(x)==String(fm[k])?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+ return`<div class=card><h2>Nueva actividad</h2><div class=g>${sl('exc',L.exc)}${sl('turno',L.turno)}<label>Encargado de turno<input id=fe list=el value="${esc(fm.enc)}"><datalist id=el>${S.enc.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label><label>Fecha<input type=date data-f=fecha value="${esc(fm.fecha)}"></label>${sl('tajo',L.tajo)}${sl('mat',Object.keys(L.mat))}${sl('niv',L.niv)}${sl('dest',L.dest)}</div>
+ <h2 style="margin-top:10px">Camiones disponibles (${fm.cams.length} elegidos)</h2><div class=chs>${av.map(c=>chip(c[0],'ft',c[0],fm.cams.includes(c[0])?'on':'')).join('')||'<span class=m>No hay camiones disponibles</span>'}</div>
+ <p class=m>Se precargan los asignados a la excavadora en Catálogo; puedes agregar o quitar.</p><button class=w data-a=crear>Crear actividad</button></div>`}
+
+function vDet(a){const rs=a.r,op=a.est=='a',cs=agg(rs,r=>r.cam),mx=Math.max(1,...cs.map(c=>c.n)),last=rs[rs.length-1],av=S.L.cam.filter(c=>!busy().includes(c[0]));
+ const cnt=c=>rs.filter(r=>r.cam==c).length;
+ return`<div class=card><h1>${esc(a.nom)} ${op?'':'<span class=m>(finalizada)</span>'}</h1><div class=m>Excavadora ${esc(a.exc)} · ${esc(a.turno)} · Encargado: ${esc(a.enc)} · Tajo ${esc(a.tajo)} · ${esc(a.mat)} · Nivel ${esc(a.niv)} · ${esc(a.dest)} · ${dmy(a.fecha)}${a.fin?' · cierre '+esc(a.fin):''}</div>
+ ${op?`<div class=tb style="margin-top:10px">${a.cams.map(c=>`<button class=cb data-a=reg data-v="${esc(c)}" style="background:${col(model(c))}">${esc(c)}<i>${cnt(c)||''}</i></button>`).join('')||'<span class=m>Sin camiones: agrégalos abajo</span>'}</div>
+ <p class=m>${last?`Último: ${esc(last.cam)} · viaje ${last.via} · ${hms(last.t)}`:'Sin viajes registrados'}</p>
+ <div class=g><button class=s data-a=undo>Deshacer último</button><button class=s data-a=tcam>Agregar o quitar camiones</button></div>
+ ${showCam?`<h2 style="margin-top:10px">En esta actividad (toca para quitar)</h2><div class=chs>${a.cams.map(c=>chip(c,'ct',c,'on')).join('')}</div><h2 style="margin-top:8px">Disponibles (toca para agregar)</h2><div class=chs>${av.map(c=>chip(c[0],'ct',c[0])).join('')||'<span class=m>Ninguno</span>'}</div>`:''}
+ <button class="d w" data-a=fin>Finalizar actividad</button>`:`<button class=w data-a=bak>Descargar respaldo (Excel)</button>`}</div>
+ ${kp(rs)}<div class=cols><div class=card><h2>Viajes por camión</h2>${cs.map(c=>`<div class=br><span>${esc(c.id)}</span><u style="width:${c.n/mx*100}%;min-width:2px;background:${col(model(c.id))}"></u><b>${c.n}</b></div>`).join('')||'<span class=m>Sin viajes</span>'}</div>
+ <div class=card><h2>Resumen por camión</h2>${tbl('Camión',cs,rs)}</div></div>
+ <details class=card><summary>Tabla de viajes (${rs.length})</summary><div class=sc><table><thead><tr>${['N°','Fecha','Hora','Tajo','Turno','Encargado','Excav.','Camión','Modelo','Material','Nivel','Destino','Viaje','m³','Ton','Ciclo'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rs.map((r,i)=>[i+1,dmy(r.fecha),hms(r.t),r.tajo,r.turno,r.enc,r.exc,r.cam,model(r.cam),r.mat,r.niv,r.dest,r.via,f2(volR(r)),f2(tonR(r)),r.ciclo==null?'':r.ciclo]).reverse().map(x=>`<tr>${x.map(y=>`<td>${esc(y)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`}
+
+function vAct(){const ab=S.A.filter(a=>a.est=='a'),cl=S.A.filter(a=>a.est=='c'),a=cur(),c=x=>chip((x.est=='a'?'● ':'')+x.nom,'sel',x.id,x.id==S.sel?'on':'');
+ return`${fm?formNew():`<button class=w style="margin:0 0 12px" data-a=nueva>＋ Nueva actividad</button>`}
+ <div class=card><h2>Abiertas (${ab.length})</h2><div class=chs>${ab.map(c).join('')||'<span class=m>Ninguna</span>'}</div>${cl.length?`<h2 style="margin-top:10px">Finalizadas</h2><div class=chs>${cl.map(c).join('')}</div>`:''}</div>${a?vDet(a):''}`}
+
+function vCat(){const L=S.L,b=busy(),as=Object.values(L.asg).flat();
+ return`<h1>Catálogo</h1><div class=cols><div class=card><h2>Asignar camiones a excavadoras</h2><p class=m>Toca un camión para asignarlo a esa excavadora (un camión pertenece a una sola).</p>${L.exc.map(e=>`<div style="margin-bottom:10px"><b>${esc(e)}</b><div class=chs style="margin-top:4px">${L.cam.map(c=>{const m=(L.asg[e]||[]).includes(c[0]);return chip(c[0],'asg',e+'|'+c[0],m?'on':as.includes(c[0])?'of':'')}).join('')}</div></div>`).join('')}</div>
+ <div><div class=card><h2>Camiones (${L.cam.length})</h2><div class=chs>${L.cam.map(c=>chip(c[0]+' · '+c[1]+(b.includes(c[0])?' ●':''),'rc',c[0])).join('')}</div><p class=m>● en actividad. Toca para eliminar del catálogo (si no está en actividad).</p>
+ <div class=g><label>Código<input id=cc placeholder="A-15"></label><label>Modelo<select id=cm>${Object.keys(L.cap).map(x=>`<option>${esc(x)}</option>`).join('')}</select></label></div><button class=w data-a=addcam>Agregar camión</button></div>
+ <div class=card><h2>Excavadoras</h2><div class=chs>${L.exc.map(e=>chip(e,'rx',e)).join('')}</div><div class=g style="margin-top:8px"><label>Código<input id=ce placeholder="20-0030"></label></div><button class=w data-a=addexc>Agregar excavadora</button></div></div></div>`}
+
+function vRes(){const rs=S.A.flatMap(a=>a.r);if(!rs.length)return'<div class=card>Aún no hay viajes registrados.</div>';
+ return`<h1>Resumen global</h1>${kp(rs)}<div class=cols><div class=card><h2>Por camión (volumen total)</h2>${tbl('Camión',agg(rs,r=>r.cam),rs)}</div><div class=card><h2>Por excavadora</h2>${tbl('Excavadora',agg(rs,r=>r.exc),rs)}</div><div class=card><h2>Por turno</h2>${tbl('Turno',agg(rs,r=>r.turno),rs)}</div><div class=card><h2>Por actividad</h2>${tbl('Actividad',agg(rs,r=>r.an),rs)}</div></div>`}
+
+const vMas=()=>`<h1>Datos</h1><div class=card><button class=w data-a=imp>Importar Excel (.xlsx/.xlsm) o respaldo .json</button><button class="s w" data-a=expx>Exportar todo a Excel</button><button class="s w" data-a=expj>Respaldo completo (.json)</button><input type=file id=fi accept=".xlsx,.xlsm,.xls,.json" hidden><p class=m>Los datos se guardan en este dispositivo. Al finalizar una actividad se descarga su respaldo en Excel.</p></div>`;
+function render(){$('#v').innerHTML={act:vAct,cat:vCat,res:vRes,mas:vMas}[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==tab))}
+function prefill(){fm.cams=(S.L.asg[fm.exc]||[]).filter(c=>!busy().includes(c))}
+function wbAct(wb,a){const nm=s=>s.replace(/[\\\/?*\[\]:]/g,'-').slice(0,31),r=a.r,
+ h=[['REGISTRO DE ACTIVIDAD - EXCAVADORAS Y CAMIONES'],[],['Tajo',a.tajo],['Fecha',dmy(a.fecha)],['Hora inicio',a.hini||''],['Turno',a.turno],['Excavadora',a.exc],['Material',a.mat],['Nivel',a.niv],['Destino',a.dest],['Encargado',a.enc]];
+ while(h.length<17)h.push([]);h.push(['TABLA DE LA ACTIVIDAD']);h.push(['N°','Fecha','Hora','Tajo','Turno','Encargado','Excavadora','Camión','Modelo','Material','Nivel','Destino','Viaje N°','Volumen (m3)','Toneladas','Ciclo (min)']);
+ r.forEach((x,i)=>h.push([i+1,dmy(x.fecha),hms(x.t),x.tajo,x.turno,x.enc,x.exc,x.cam,model(x.cam),x.mat,x.niv,x.dest,x.via,volR(x),+tonR(x).toFixed(2),x.ciclo==null?'':x.ciclo]));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(h),nm('ACT '+a.nom));
+ const d=[['DASHBOARD',a.nom],['Viajes',r.length,'m3',sum(r,volR),'Ton',+sum(r,tonR).toFixed(2),'Ciclo prom.',+avg(r).toFixed(2)],[],['Camión','Ciclo prom.','Viajes','m3','Ton']];
+ agg(r,x=>x.cam).forEach(x=>d.push([x.id,+x.c.toFixed(2),x.n,x.v,+x.t.toFixed(2)]));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),nm('DASH '+a.nom))}
+function expAct(a){if(!window.XLSX)return toast('Excel no disponible sin conexión');const wb=XLSX.utils.book_new();wbAct(wb,a);save2('respaldo_'+a.nom.replace(/[^\w-]+/g,'_')+'.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
+async function save2(name,data){
+ const C=window.Capacitor,P=C&&C.Plugins;
+ const mime=name.endsWith('.json')?'application/json':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+ if(C&&C.isNativePlatform&&C.isNativePlatform()&&P&&P.Filesystem&&P.Share){
+  try{
+   let b64;
+   if(typeof data==='string'){const u=new TextEncoder().encode(data);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));b64=btoa(t)}
+   else{const u=new Uint8Array(data);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));b64=btoa(t)}
+   const r=await P.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+   await P.Share.share({title:name,url:r.uri,dialogTitle:'Guardar o compartir'});
+   return toast('Archivo listo: '+name);
+  }catch(e){if(String(e&&e.message||e).toLowerCase().includes('cancel'))return;return toast('No se guardó el archivo')}
+ }
+ try{const bl=new Blob([data],{type:mime}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Archivo listo: '+name)}catch(e){toast('No se guardó el archivo')}}
+const act={
+ nueva(){const t=new Date(),L=S.L;fm={exc:L.exc[0],turno:L.turno[0],enc:'',tajo:L.tajo[0],fecha:t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate()),mat:Object.keys(L.mat)[0],niv:L.niv[0],dest:L.dest[0],cams:[]};prefill();render()},
+ ft(b){const c=b.dataset.v,i=fm.cams.indexOf(c);i<0?fm.cams.push(c):fm.cams.splice(i,1);render()},
+ crear(){const e=$('#fe').value.trim();if(!e)return toast('Escriba el encargado de turno');if(!fm.cams.length)return toast('Elija al menos un camión');
+  if(S.A.filter(a=>a.est=='a'&&a.exc==fm.exc).length>=3)return toast('Máximo 3 actividades abiertas por excavadora');
+  fm.enc=e;if(!S.enc.includes(e))S.enc.push(e);const f=fm,d=dmy(f.fecha).slice(0,5).replace('/','-'),n=S.A.filter(a=>a.exc==f.exc&&a.turno==f.turno&&a.fecha==f.fecha).length,t=new Date();
+  const a={id:uid(),nom:`${f.exc} · ${f.turno} · ${d}${n?' #'+(n+1):''}`,exc:f.exc,turno:f.turno,enc:e,tajo:f.tajo,fecha:f.fecha,mat:f.mat,niv:f.niv,dest:f.dest,hini:p2(t.getHours())+':'+p2(t.getMinutes()),cams:f.cams.slice(),r:[],est:'a'};
+  S.A.push(a);S.sel=a.id;fm=null;save();render();toast('Actividad creada')},
+ sel(b){S.sel=b.dataset.v;showCam=false;save();render()},
+ tcam(){showCam=!showCam;render()},
+ ct(b){const a=cur(),c=b.dataset.v,i=a.cams.indexOf(c);if(i>=0)a.cams.splice(i,1);else if(!busy().includes(c))a.cams.push(c);save();render()},
+ reg(b){const a=cur(),c=b.dataset.v;if(!a||a.est!='a')return;const d=new Date(),now=d.getHours()*3600+d.getMinutes()*60+d.getSeconds(),pv=a.r.filter(r=>r.cam==c);let ciclo=null;
+  if(pv.length){let m=(now-pv[pv.length-1].t)/60;if(m<0)m+=1440;ciclo=Math.round(m*100)/100}
+  a.r.push({t:now,fecha:a.fecha,tajo:a.tajo,turno:a.turno,enc:a.enc,exc:a.exc,cam:c,mat:a.mat,niv:a.niv,dest:a.dest,via:pv.length+1,ciclo,an:a.nom});
+  save();render();toast(c+': viaje '+(pv.length+1)+' · '+hms(now))},
+ undo(b){const a=cur();if(!a||!a.r.length)return toast('No hay registros');if(!sure('u',b,'¿Eliminar el último? Toca de nuevo'))return;a.r.pop();save();render()},
+ fin(b){const a=cur();if(!sure('f',b,'¿Finalizar y liberar camiones? Toca de nuevo'))return;const t=new Date();a.est='c';a.fin=p2(t.getHours())+':'+p2(t.getMinutes());showCam=false;save();render();expAct(a)},
+ bak(){expAct(cur())},
+ asg(b){const[e,c]=b.dataset.v.split('|'),L=S.L,ya=(L.asg[e]||[]).includes(c);Object.keys(L.asg).forEach(k=>L.asg[k]=L.asg[k].filter(x=>x!=c));if(!ya)(L.asg[e]=L.asg[e]||[]).push(c);save();render()},
+ addcam(){const c=$('#cc').value.trim();if(!c)return toast('Escriba el código');if(S.L.cam.some(x=>x[0]==c))return toast('Ese código ya existe');S.L.cam.push([c,$('#cm').value]);save();render()},
+ rc(b){const c=b.dataset.v;if(busy().includes(c))return toast('Está en una actividad abierta');if(!sure('rc'+c,b,'¿Eliminar '+c+'? Toca de nuevo'))return;S.L.cam=S.L.cam.filter(x=>x[0]!=c);Object.keys(S.L.asg).forEach(k=>S.L.asg[k]=S.L.asg[k].filter(x=>x!=c));save();render()},
+ addexc(){const e=$('#ce').value.trim();if(!e||S.L.exc.includes(e))return toast('Código vacío o repetido');S.L.exc.push(e);save();render()},
+ rx(b){const e=b.dataset.v;if(S.A.some(a=>a.est=='a'&&a.exc==e))return toast('Tiene actividades abiertas');if(!sure('rx'+e,b,'¿Eliminar '+e+'? Toca de nuevo'))return;S.L.exc=S.L.exc.filter(x=>x!=e);delete S.L.asg[e];save();render()},
+ imp(){$('#fi').click()},
+ expx(){if(!window.XLSX||!S.A.length)return toast('No hay actividades para exportar');const wb=XLSX.utils.book_new();S.A.forEach(a=>wbAct(wb,a));save2('control_actividades.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}))},
+ expj(){save2('respaldo_control_'+Date.now()+'.json',JSON.stringify(S))}
+};
+const fIso=v=>{if(typeof v=='number'){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())}
+ v=String(v||'');if(/^\d{4}-\d\d-\d\d/.test(v))return v.slice(0,10);const m=v.match(/^(\d+)\/(\d+)\/(\d{4})/);return m?m[3]+'-'+p2(m[2])+'-'+p2(m[1]):''};
+const hSec=v=>{if(typeof v=='number')return Math.round((v%1)*86400);const m=String(v).match(/^(\d+):(\d+)(?::(\d+))?/);return m?+m[1]*3600+m[2]*60+(+m[3]||0):0};
+const colv=(a,c,r1,r2)=>{const o=[];for(let i=r1-1;i<Math.min(r2,a.length);i++){const x=(a[i]||[])[c];if(x!==''&&x!=null)o.push(x)}return o};
+async function importar(f){try{
+ if(/\.json$/i.test(f.name)){const o=JSON.parse(await f.text());if(!o.L||!Array.isArray(o.A))throw 0;S=o;save();render();return toast('Respaldo cargado')}
+ const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),aoa=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});let n=0;
+ if(wb.Sheets.LISTAS){const a=aoa('LISTAS'),L=S.L,cam=[];
+  for(let i=2;i<27;i++){const r=a[i]||[];if(r[0]!==''&&r[1]!==''&&/^\S+$/.test(String(r[0])))cam.push([String(r[0]),String(r[1])])}if(cam.length)L.cam=cam;
+  const cp={},mt={};for(let i=2;i<12;i++){const r=a[i]||[];if(r[3]!==''&&typeof r[4]=='number')cp[r[3]]=r[4];if(r[6]!==''&&typeof r[7]=='number')mt[r[6]]=r[7]}
+  if(Object.keys(cp).length)L.cap=cp;if(Object.keys(mt).length)L.mat=mt;
+  const ex=colv(a,13,3,14).map(String);if(ex.length)L.exc=ex;const tj=colv(a,9,3,12).map(String);if(tj.length)L.tajo=tj;const tu=colv(a,11,3,12).map(String);if(tu.length)L.turno=tu;
+  const nv=colv(a,15,3,40);if(nv.length)L.niv=nv;const ds=[...new Set(colv(a,17,3,30).map(String))];if(ds.length)L.dest=ds}
+ wb.SheetNames.filter(s=>/^ACT /i.test(s)).forEach(s=>{const a=aoa(s),g=(r,c)=>(a[r]||[])[c],o=(a[18]||[]).includes('Encargado')?1:0,r=[];
+  for(let i=19;i<a.length;i++){const x=a[i];if(x[0]===''||x[0]==null)break;if(!x[6+o])continue;r.push({t:hSec(x[2]),fecha:fIso(x[1]),tajo:x[3],turno:x[4],enc:o?x[5]:String(g(10,1)||''),exc:String(x[5+o]),cam:String(x[6+o]),mat:x[8+o],niv:x[9+o],dest:x[10+o],via:+x[11+o]||1,ciclo:x[14+o]===''?null:+x[14+o],an:s.replace(/^ACT /i,'')})}
+  const nom=s.replace(/^ACT /i,''),ac={id:uid(),nom,exc:String(g(6,1)),turno:g(5,1),enc:String(g(10,1)||''),tajo:g(2,1),fecha:fIso(g(3,1)),mat:g(7,1),niv:g(8,1),dest:g(9,1),cams:[...new Set(r.map(x=>x.cam))],r,est:'c',fin:''},i=S.A.findIndex(x=>x.nom==nom);
+  if(i<0)S.A.push(ac);else S.A[i]=ac;n++});
+ if(!n&&!wb.Sheets.LISTAS)return toast('No encontré pestañas ACT ni LISTAS');
+ S.A.forEach(a=>{if(a.enc&&!S.enc.includes(a.enc))S.enc.push(a.enc)});save();render();toast('Importado: '+n+' actividad(es) finalizadas')}catch(e){toast('No se pudo leer el archivo')}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-tab]');if(!b)return;
+ if(b.dataset.tab){tab=b.dataset.tab;arm=null;render();scrollTo(0,0)}else act[b.dataset.a]&&act[b.dataset.a](b)});
+document.addEventListener('change',e=>{const x=e.target;
+ if(x.dataset.f){fm[x.dataset.f]=x.dataset.f=='niv'?+x.value:x.value;if(x.dataset.f=='exc')prefill();const en=$('#fe');if(en)fm.enc=en.value;render()}
+ else if(x.id=='fi'&&x.files[0]){importar(x.files[0]);x.value=''}});
+render();
+</script></body></html>
